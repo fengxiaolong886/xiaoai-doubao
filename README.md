@@ -1,5 +1,7 @@
 # 小爱音箱 Play + 豆包语音助手
 
+[在线展示](https://fengxiaolong886.github.io/xiaoai-doubao/)
+
 适用设备：小爱音箱 Play 2019，型号 LX05。
 已由用户实际确认：登录音箱、控制播报、语音提问转豆包、联网搜索都已跑通。
 
