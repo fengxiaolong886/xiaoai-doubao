@@ -13,10 +13,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - run: test -s demo/index.html
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest test_query_routing
+      - run: python demo/build.py
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: demo
+          path: _site
   deploy:
     needs: build
     runs-on: ubuntu-latest

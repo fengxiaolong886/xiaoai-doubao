@@ -2,27 +2,54 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>小爱音箱 × 豆包</title><style>
 :root{color-scheme:light;--ink:#152b36;--accent:#176d63;--line:#c8d8d7;background:#f4f8f6;color:var(--ink);font:17px/1.65 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0}main{margin:0 auto;max-width:50rem;padding:clamp(2rem,8vw,5rem) 1.25rem}h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.08;margin:0 0 1rem}h2{line-height:1.2;margin-top:0}section,article{padding:1.4rem;border:1px solid var(--line);border-radius:.65rem;background:white;margin:1.15rem 0}button,select,textarea{font:inherit}button,select{padding:.4rem .7rem;border:1px solid var(--accent);border-radius:.28rem;background:white;color:var(--ink)}button{cursor:pointer}button:hover{background:#e4f1eb}a{color:var(--accent)}textarea{width:100%;min-height:6rem;padding:.55rem;border:1px solid var(--line);border-radius:.3rem}canvas{width:100%;height:auto}footer{margin-top:2rem}label{display:block;margin:.5rem 0}dl{display:grid;grid-template-columns:1fr 1fr;gap:.35rem}dd{margin:0;font-weight:650}[hidden]{display:none!important}
-</style></head><body><main><h1>小爱音箱 × 豆包</h1><p>交互演示使用预设问答与浏览器语音。真机运行需要小爱音箱、Windows 本地助手和自己的服务凭据。</p>
-<section><h2>体验一次问答</h2><label for="question">选择一句话</label><select id="question"><option value="science">为什么一年有 365 天？</option><option value="alarm">明天早上七点叫我</option></select>
-<p><button id="play">模拟提问</button> <button id="speak" hidden>朗读示例回复</button></p><output id="result" aria-live="polite"></output></section>
-<section><h2>语音怎样转到豆包</h2><ol><li>说「小爱同学」并提问。</li><li>本地助手读取语音记录并识别意图。</li><li>闹钟等设备指令留给小爱。知识问题发给豆包，回答回到音箱播报。</li></ol></section><footer><a href="https://github.com/fengxiaolong886/xiaoai-doubao">项目源码与使用说明</a></footer></main><script>
-const question = document.querySelector('#question');
-const result = document.querySelector('#result');
-const speak = document.querySelector('#speak');
-const answers = {
-  science: ['豆包', '地球绕太阳一周需要大约 365.24 天。平年取 365 天，再用闰年补偿这部分差值。'],
-  alarm: ['小爱', '示例回复：好的，明天早上七点提醒你。'],
-};
-let response = '';
-document.querySelector('#play').addEventListener('click', () => {
-  const [target, answer] = answers[question.value];
-  response = answer;
-  result.textContent = target + ' → ' + response;
-  speak.hidden = !('speechSynthesis' in window);
+
+li[data-step]{padding:.2rem 0}li[data-active]{font-weight:700;color:var(--accent)}
+</style></head><body><main><h1>小爱音箱 × 豆包</h1>
+<p>跟着一次问答，看小爱指令、豆包问答和联网请求怎样走不同的路径。分流结果由项目的 Python 路由规则生成；回答和来源采用演示样例。</p>
+<section><h2>选择问句</h2><label for="question">问句</label><select id="question"></select>
+<p><button id="play">播放完整流程</button> <button id="speak" hidden>朗读回复</button></p>
+<ol id="trace" aria-label="处理步骤"></ol><p id="result" aria-live="polite"></p><p id="source" hidden><a rel="noopener">查看示例来源</a></p></section>
+<section><h2>真机使用</h2><ol><li>在 Windows 安装依赖，连接已绑定小米账号的小爱音箱。</li><li>在本机配置账号和自己的方舟 API Key。</li><li>启动助手，说「小爱同学」，再提问。普通语音指令由音箱处理，知识问题由豆包回答。</li></ol>
+<p>网页演示采用浏览器朗读，真机连接与实时模型调用由本机助手完成。</p></section>
+<footer><a href="https://github.com/fengxiaolong886/xiaoai-doubao">查看源码和安装说明</a></footer></main>
+<script type="module">
+import cases from './cases.js';
+const question=document.querySelector('#question');
+const trace=document.querySelector('#trace');
+const result=document.querySelector('#result');
+const speak=document.querySelector('#speak');
+const source=document.querySelector('#source');
+const play=document.querySelector('#play');
+cases.forEach((item,index)=>question.add(new Option(item.question,String(index))));
+let current;
+const wait=()=>new Promise(resolve=>setTimeout(resolve,280));
+play.addEventListener('click',async ()=>{
+  current=cases[Number(question.value)];
+  play.disabled=true;
+  question.disabled=true;
+  result.textContent='';
+  source.hidden=true;
+  speak.hidden=true;
+  trace.replaceChildren();
+  const steps=['音箱接收唤醒和问题','本机助手读取语音内容','按项目规则判断处理方',
+    current.target==='xiaoai'?'交给小爱执行设备指令':current.source?'豆包生成回答并展示联网来源':'豆包生成知识问答',
+    current.target==='xiaoai'?'小爱反馈执行结果':'音箱播报回答'];
+  for(const step of steps){
+    const row=document.createElement('li');
+    row.dataset.step='';
+    row.textContent=step;
+    trace.append(row);
+    await wait();
+  }
+  result.textContent=(current.target==='xiaoai'?'小爱':'豆包')+' → '+current.response;
+  if(current.source){source.querySelector('a').href=current.source;source.hidden=false;}
+  speak.hidden=!('speechSynthesis' in window);
+  question.disabled=false;
+  play.disabled=false;
 });
-speak.addEventListener('click', () => {
-  const line = new SpeechSynthesisUtterance(response);
-  line.lang = 'zh-CN';
+speak.addEventListener('click',()=>{
+  const line=new SpeechSynthesisUtterance(current.response);
+  line.lang='zh-CN';
   speechSynthesis.cancel();
   speechSynthesis.speak(line);
 });
